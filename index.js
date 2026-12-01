@@ -133,7 +133,8 @@ app.on('second-instance', (event, commandLine, workingDirectory) => {
         const titleArg = commandLine.find(arg => arg.startsWith('--title=') || arg.startsWith('--neat-title='));
 
         let safeUrl = urlArg ? urlArg.replace(/--url=|--neat-url=/, '') : (commandLine.find(arg => arg.startsWith('http')) || "none");
-        let passedTitle = titleArg ? titleArg.replace(/--title=|--neat-title=/, '') : 'Neat Flash Browser';
+        // Empty = no explicit title: tab tracks the page title, no auto-bookmark.
+        let passedTitle = titleArg ? titleArg.replace(/--title=|--neat-title=/, '') : '';
 
         // https link relayed from a second launch (e.g. NFB is the default
         // browser): route it straight to the secure external browser instead
@@ -268,8 +269,11 @@ app.on('ready',   () => {
 	const urlArg = process.argv.find(arg => arg.startsWith('--url='));
 	const titleArg = process.argv.find(arg => arg.startsWith('--title='));
 
-	// Use a safe fallback
-	let passedTitle = titleArg ? titleArg.replace('--title=', '') : 'NeatFlashBrowser';
+	// Use a safe fallback. An EMPTY title means "none passed" — the renderer
+	// then lets the tab track the page's own <title> (electron-navigation
+	// 'default' mode) and the auto-bookmarker skips it; a non-empty title is
+	// the Botfather/NeatBot contract ("[ssNN] LordName") and pins the label.
+	let passedTitle = titleArg ? titleArg.replace('--title=', '') : '';
 	let safeUrl = urlArg ? urlArg.replace('--url=', '') : "none";
 
 	// --- DEFAULT-BROWSER COLD START ---
@@ -307,7 +311,7 @@ app.on('ready',   () => {
     mainWindow = new BrowserWindow({
         width: width,
         height: height,
-        title: passedTitle,
+        title: passedTitle || 'Neat Flash Browser',
         frame: false, 
         transparent: false,
         show: true,

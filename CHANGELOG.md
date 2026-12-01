@@ -1,6 +1,19 @@
 Changelog
 All notable changes to Neat Flash Browser will be documented in this file.
 The format is based on Keep a Changelog, and this project adheres to Semantic Versioning.
+## [1.5.7] - 2026-12-01
+
+### Fixed
+- **Tab titles now follow the page.** Tabs opened without an explicit `--title=` (typed URLs,
+  default-browser links, NeatBot dashboard pages) previously stayed frozen on "Neat Flash
+  Browser"; they now track the page's own `<title>` live — a NeatBot dashboard tab reads
+  "[ss78] Knickers" and updates if the page retitles. Launches WITH `--title=` (Botfather /
+  NeatBot Web Login) keep their pinned label, unchanged.
+- **Auto-bookmarker can no longer save junk.** It now requires BOTH `--url=` and `--title=`
+  (the Botfather/Web Login contract) and refuses loopback URLs outright — NeatBot dashboards
+  live on ephemeral `127.0.0.1` ports that change every launch, so each save would have been a
+  new dead bookmark. Stable game-login URLs bookmark exactly as before.
+
 ## [1.5.6] - 2026-12-01
 
 ### Fixed

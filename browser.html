@@ -289,13 +289,17 @@
         const titleArg = args.find(a => a.startsWith('--neat-title=') || a.startsWith('--title='));
 
         let passedUrl = urlArg ? decodeURIComponent(urlArg.replace(/--neat-url=|--url=/, '')) : (args.find(a => a.startsWith('http')) || 'none');
-        let passedTitle = titleArg ? decodeURIComponent(titleArg.replace(/--neat-title=|--title=/, '')) : 'Neat Flash Browser';
+        let passedTitle = titleArg ? decodeURIComponent(titleArg.replace(/--neat-title=|--title=/, '')) : '';
 
         if (passedUrl !== "none" && passedUrl.startsWith('http://')) {
-            enav.newTab(passedUrl, { title: passedTitle });
+            // No explicit title -> 'default' lets the tab label track the
+            // page's own <title> (e.g. a NeatBot dashboard's "[ss78] Knickers").
+            enav.newTab(passedUrl, { title: passedTitle || 'default' });
             
-            // FIX: Only auto-save on initial boot if the strict Botfather flag was present
-            if (urlArg) {
+            // Auto-bookmark ONLY launches that provided BOTH url and title —
+            // that's the Botfather/NeatBot Web Login contract. Bare-url
+            // default-browser launches carry no title and must not be saved.
+            if (urlArg && passedTitle) {
                 saveToFavorites(passedUrl, passedTitle);
             }
         } else {
@@ -310,19 +314,25 @@
         // 5. TAB & FAVORITE UTILS
         ipcRenderer.on('open-new-tab', (event, data) => {
             const newUrl = data.url ? decodeURIComponent(data.url) : 'none';
-            const newTitle = data.title ? decodeURIComponent(data.title) : 'Neat Flash Browser';
+            const newTitle = data.title ? decodeURIComponent(data.title) : '';
             
             // THE FIX: Whitelist "data:" so our Error Page can spawn!
             if (newUrl !== "none" && (newUrl.startsWith('http') || newUrl.startsWith('data:'))) {
-                enav.newTab(newUrl, { title: newTitle });
+                // No explicit title -> tab label tracks the page's own <title>.
+                enav.newTab(newUrl, { title: newTitle || 'default' });
                 
-                if (data.isBotfather && newUrl.startsWith('http')) {
+                if (data.isBotfather && newTitle && newUrl.startsWith('http')) {
                     saveToFavorites(newUrl, newTitle);
                 }
             }
         });
 
         function saveToFavorites(url, title) {
+            // Never bookmark loopback URLs: NeatBot/Botfather dashboards live on
+            // ephemeral localhost ports that change every launch, so each save
+            // would be a new dead bookmark. (Game login URLs are stable and
+            // remain bookmarkable.)
+            if (/^https?:\/\/(127\.|localhost)/i.test(url)) return;
             let favs = store.get('favorites');
             if (!Array.isArray(favs)) favs = []; // THE FIX: Prevent Object type crashes
             
