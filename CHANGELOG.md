@@ -1,6 +1,20 @@
 Changelog
 All notable changes to Neat Flash Browser will be documented in this file.
 The format is based on Keep a Changelog, and this project adheres to Semantic Versioning.
+## [1.5.6] - 2026-12-01
+
+### Fixed
+- **Default-browser cold start no longer drops the clicked link on the home page.** When Neat
+  Flash Browser is the system default browser, Windows launches it with the bare URL as a plain
+  argument (no `--url=` flag); startup only parsed `--url=`, so the first click opened an empty
+  NFB window and the user had to click the link AGAIN (handled only by the already-running
+  instance). Cold start now mirrors the running-instance behavior: an `https://` link hands off
+  immediately to the configured secure external browser and NFB quits out of the way (or shows
+  the browser-picker dialog if none is configured yet); an `http://` link (game traffic) opens
+  as a normal tab.
+- Second launches with an `https://` link now route straight to the secure external browser
+  instead of briefly opening a tab that the HTTPS bouncer then kicks out.
+
 ## [1.5.5] - 2026-10-18
 
 ### Fixed
