@@ -74,19 +74,30 @@
 
 <h2>Latest Releases</h2>
 <div class="release">
-    <h3>v1.5.4 - Fix startup auto-tab, Windows-only going forward <span class="tag">v1.5.4</span></h3>
-    <div class="release-date">October 18, 2026</div>
-    <div class="release-body"><h3 id="fixed">Fixed</h3>
+    <h3>v1.5.6 — default-browser links work on first click <span class="tag">v1.5.6</span></h3>
+    <div class="release-date">December 1, 2026</div>
+    <div class="release-body"><p><strong>Fixed</strong></p>
 <ul>
-<li><strong>No more surprise second tab on launch:</strong> previously, if Botfather was already running on <code>localhost:8025</code>, the browser auto-opened its dashboard as a second tab ~1.2s after startup whenever launched without <code>--url</code>. Startup now opens exactly one tab: the passed <code>--url</code> if launched via a Botfather handoff, otherwise the local home page. The Botfather dashboard is still reachable via the manual 🤖 toolbar button.</li>
+<li>When NFB is set as the system default browser, clicking an https link with NFB <strong>closed</strong> no longer dumps you on the NFB home page: the link now hands off immediately to your configured secure browser (Firefox/Chrome/Edge) and NFB gets out of the way. If no secure browser is configured yet, the picker dialog explains what to do.</li>
+<li>https links arriving while NFB is already running now go straight to the secure browser instead of briefly flashing a tab that the HTTPS bouncer kicks out.</li>
+<li>http game links clicked from outside still open as a normal NFB tab, same as before.</li>
 </ul>
-<h3 id="changed">Changed</h3>
-<ul>
-<li><strong>Windows-only going forward.</strong> Electron 9 no longer runs on current Linux kernels (crashes immediately with a <code>futex</code> error), so Linux and macOS builds are discontinued — this and future releases ship Windows-only.</li>
-</ul>
-<p>See CHANGELOG.md for full details.</p>
+<p>Flash plugin verified present in the packaged installer.</p>
 </div>
-    <a class="release-link" href="https://github.com/evony-tech/NeatFlashBrowser/releases/tag/v1.5.4">View on GitHub</a>
+    <a class="release-link" href="https://github.com/evony-tech/NeatFlashBrowser/releases/tag/v1.5.6">View on GitHub</a>
+</div>
+<div class="release">
+    <h3>v1.5.5 - Hotfix: Flash plugin missing in v1.5.4 <span class="tag">v1.5.5</span></h3>
+    <div class="release-date">October 18, 2026</div>
+    <div class="release-body"><p><strong>v1.5.4 is broken — do not install it.</strong> It shipped with no Flash plugin at all (the Windows Flash DLL was never placed on the build machine before packaging), so the game won&#39;t render in it.</p>
+<h3 id="fixed">Fixed</h3>
+<ul>
+<li>Flash plugin (<code>pepflashplayer64.dll</code>) is now correctly bundled — verified present inside the packaged app before this release was uploaded.</li>
+<li>Dropped the 32-bit (ia32) Windows build target — no 32-bit Flash DLL is available to ship with it, and Windows 10/11 64-bit is already the stated requirement.</li>
+</ul>
+<p>Carries forward everything from v1.5.4: the fixed single-tab startup behavior and Windows-only build going forward.</p>
+</div>
+    <a class="release-link" href="https://github.com/evony-tech/NeatFlashBrowser/releases/tag/v1.5.5">View on GitHub</a>
 </div>
 <div class="release">
     <h3>v1.5.3 - Manual proxies, offline home page, address bar autofill <span class="tag">v1.5.3</span></h3>
@@ -142,29 +153,8 @@ Simply download the <code>NeatFlashBrowser-Setup.exe</code> below and run the in
 </div>
     <a class="release-link" href="https://github.com/evony-tech/NeatFlashBrowser/releases/tag/1.4.3">View on GitHub</a>
 </div>
-<div class="release">
-    <h3>v1.4.1 - Import/export favorites update <span class="tag">1.4.1</span></h3>
-    <div class="release-date">May 19, 2026</div>
-    <div class="release-body"><h2 id="141---2026-05-19">[1.4.1] - 2026-05-19</h2>
-<h3 id="summary">Summary</h3>
-<p>This update brings robust Import/Export tools for Favorites, a specialized XML reading theme, and crucial bug fixes for Electron IPC deadlocks and 64-bit Windows environment pathing.</p>
-<h3 id="added">Added</h3>
-<ul>
-<li><strong>Import &amp; Export Favorites:</strong> Added side-by-side Export and Import buttons in the Settings overlay. Users can now easily backup their dashboards to a JSON file or migrate them to a new PC. The importer features smart-merging to automatically prevent exact URL duplicates.</li>
-<li><strong>XML Readability Theme:</strong> The browser now actively listens for <code>.xml</code> file extensions (like Evony battle reports) and dynamically injects a custom <code>rgb(194, 139, 86)</code> background color. This ensures raw black text is perfectly readable without sacrificing the browser&#39;s global dark theme for other dashboards.</li>
-<li><strong>Brave Browser Support:</strong> Added Brave Browser to the HTTPS secure browser auto-detection list.</li>
-</ul>
-<h3 id="fixed">Fixed</h3>
-<ul>
-<li><strong>64-Bit Browser Auto-Detection:</strong> Bypassed Windows 32-bit folder redirection (where the 32-bit Flash browser was being lied to by the OS and redirected to <code>Program Files (x86)</code>). By explicitly querying the <code>ProgramW6432</code> environment variable, the Settings menu can now successfully detect 64-bit installations of Chrome, Edge, and Firefox.</li>
-<li><strong>File Picker IPC Deadlock:</strong> Removed the parent window binding (<code>remote.getCurrentWindow()</code>) from Electron&#39;s <code>dialog.showOpenDialog</code> and <code>dialog.showSaveDialog</code> calls. This completely eliminates UI freezing and deadlocking issues when picking a custom browser executable or importing files on certain Windows builds.</li>
-<li><strong>Favorites Corruption Crash:</strong> Bulletproofed the Favorites routing engine with strict <code>Array.isArray()</code> validation checks. If a user&#39;s <code>user-preferences.json</code> file becomes corrupted and saves as an object instead of an array, the browser will gracefully reset it instead of instantly crashing the UI loop.</li>
-</ul>
-</div>
-    <a class="release-link" href="https://github.com/evony-tech/NeatFlashBrowser/releases/tag/1.4.1">View on GitHub</a>
-</div>
 <footer>
-    NeatFlashBrowser v1.5.5 &middot; generated 10/18/2026, 7:38:05 PM by <code>npm run build-home</code> from README.md and the GitHub Releases API. This page is static -- rerun the script to refresh it.
+    NeatFlashBrowser v1.5.6 &middot; generated 12/1/2026, 1:29:19 PM by <code>npm run build-home</code> from README.md and the GitHub Releases API. This page is static -- rerun the script to refresh it.
 </footer>
 </div>
 </body>
