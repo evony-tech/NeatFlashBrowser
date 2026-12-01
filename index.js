@@ -19,6 +19,9 @@ contextMenu({
 });
 
 let mainWindow;
+// https url from a default-browser cold launch that must wait for the window
+// to exist (only when no secure browser is configured yet — see cold start).
+let pendingSecureUrl = null;
 
 let pluginName = null; //put the right flash plugin in depending on the operating system.
 switch (process.platform) {
@@ -131,6 +134,14 @@ app.on('second-instance', (event, commandLine, workingDirectory) => {
 
         let safeUrl = urlArg ? urlArg.replace(/--url=|--neat-url=/, '') : (commandLine.find(arg => arg.startsWith('http')) || "none");
         let passedTitle = titleArg ? titleArg.replace(/--title=|--neat-title=/, '') : 'Neat Flash Browser';
+
+        // https link relayed from a second launch (e.g. NFB is the default
+        // browser): route it straight to the secure external browser instead
+        // of opening a tab the bouncer would immediately kick out anyway.
+        if (safeUrl !== "none" && safeUrl.toLowerCase().startsWith('https://')) {
+            exports.openSecureUrl(safeUrl);
+            return;
+        }
 
         let encodedTitle = encodeURIComponent(passedTitle);
         let encodedUrl = encodeURIComponent(safeUrl);
@@ -261,6 +272,29 @@ app.on('ready',   () => {
 	let passedTitle = titleArg ? titleArg.replace('--title=', '') : 'NeatFlashBrowser';
 	let safeUrl = urlArg ? urlArg.replace('--url=', '') : "none";
 
+	// --- DEFAULT-BROWSER COLD START ---
+	// When NFB is the OS default browser, Windows launches it with the BARE
+	// url as a plain argument (no --url= flag). This parser only looked for
+	// --url=, so a cold launch dropped the link on the home page and the user
+	// had to click it AGAIN (the second click worked only because the running
+	// instance's second-instance handler + https bouncer caught it). Mirror
+	// that handling here: https -> hand off to the secure browser and get out
+	// of the way; http (game traffic) -> open it like a --url= launch.
+	const bareUrl = (!urlArg && process.argv.find(arg => /^https?:\/\//i.test(arg))) || null;
+	if (bareUrl && bareUrl.toLowerCase().startsWith('https://')) {
+		const externalPath = store.get('secureBrowserPath');
+		if (externalPath && externalPath.trim() !== '') {
+			exports.openSecureUrl(bareUrl);
+			app.quit();
+			return;
+		}
+		// No secure browser configured yet: open the window first, then let
+		// openSecureUrl's dialog explain (it needs mainWindow to exist).
+		pendingSecureUrl = bareUrl;
+	} else if (bareUrl) {
+		safeUrl = bareUrl;
+	}
+
 	// BULLETPROOFING: Encode the strings so spaces/brackets don't crash the Chromium Engine
 	let encodedTitle = encodeURIComponent(passedTitle);
 	let encodedUrl = encodeURIComponent(safeUrl);
@@ -329,6 +363,13 @@ app.on('ready',   () => {
     });
 	 
 	mainWindow.once('ready-to-show', () => {
+		if (pendingSecureUrl) {
+			// Cold-start https hand-off deferred until the window existed so
+			// the "pick a secure browser" dialog has a parent to attach to.
+			const u = pendingSecureUrl;
+			pendingSecureUrl = null;
+			exports.openSecureUrl(u);
+		}
 		if(isMax) {	
 		if(process.platform === "win32"){
 			mainWindow.maximize();
